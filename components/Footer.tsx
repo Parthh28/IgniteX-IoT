@@ -43,7 +43,7 @@ export default function Footer() {
             &copy; 2026 IgniteX IoT Club. All rights reserved.
           </p>
           <span className={styles.focusArea}>
-            School of CSA &middot; Coding &middot; AI &middot; IoT
+            School of CSA, REVA University &middot; Coding &middot; AI &middot; IoT
           </span>
         </div>
       </div>

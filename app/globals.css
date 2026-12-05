@@ -85,6 +85,30 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Static Architectural Matrix Background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(43, 130, 217, 0.22) 1px, transparent 0),
+    linear-gradient(to right, rgba(43, 130, 217, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(43, 130, 217, 0.06) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px, 40px 40px;
+  -webkit-mask-image: radial-gradient(
+    ellipse 90% 80% at 50% 20%,
+    rgba(0, 0, 0, 0.95) 25%,
+    rgba(0, 0, 0, 0.35) 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 90% 80% at 50% 20%,
+    rgba(0, 0, 0, 0.95) 25%,
+    rgba(0, 0, 0, 0.35) 100%
+  );
+}
+
 /* Clear Typographic Hierarchy */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);

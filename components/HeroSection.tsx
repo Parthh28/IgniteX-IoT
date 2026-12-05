@@ -171,7 +171,7 @@ export default async function HeroSection() {
                     Ignite<span className={styles.brandX}>X</span>{' '}
                     <span className={styles.brandIot}>IoT</span> Club
                   </span>{' '}
-                  &middot; School of Computer Science &amp; Applications (CSA)
+                  &middot; School of CSA, REVA University
                 </p>
               </Reveal>
 
@@ -183,8 +183,9 @@ export default async function HeroSection() {
 
               <Reveal delay={160}>
                 <p className={styles.subTagline}>
-                  A student-driven technology club under the School of CSA. From coding and
-                  artificial intelligence to IoT and creative problem-solving,{' '}
+                  A student-driven technology club under the School of Computer Science &amp;
+                  Applications (CSA), REVA University. From coding and artificial intelligence to
+                  IoT and creative problem-solving,{' '}
                   <span className={styles.inlineBrand}>
                     Ignite<span className={styles.brandX}>X</span>{' '}
                     <span className={styles.brandIot}>IoT</span>
@@ -247,7 +248,7 @@ export default async function HeroSection() {
                 </span>
                 <div className={styles.statMeta}>
                   <span className={styles.statTitle}>Year Active</span>
-                  <span className={styles.statDesc}>School of CSA community</span>
+                  <span className={styles.statDesc}>School of CSA, REVA University</span>
                 </div>
               </SpotlightCard>
             </div>
@@ -270,8 +271,9 @@ export default async function HeroSection() {
                   <span className={styles.brandIot}>IoT</span>
                 </span>{' '}
                 is a student-driven technology club under the School of Computer Science and
-                Applications (CSA), dedicated to exploring emerging tech, collaborating on
-                projects, and turning ideas into practical solutions through hands-on experience.
+                Applications (CSA), REVA University, dedicated to exploring emerging tech,
+                collaborating on projects, and turning ideas into practical solutions through
+                hands-on experience.
               </p>
             </div>
           </Reveal>

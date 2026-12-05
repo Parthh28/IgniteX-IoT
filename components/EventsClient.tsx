@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Event } from '@/lib/types';
+import { downloadEventIcs, getGoogleCalendarUrl } from '@/lib/calendar';
 import RegisterModal from './RegisterModal';
 import styles from './EventsSection.module.css';
 
@@ -13,6 +14,26 @@ export default function EventsClient({ events }: EventsClientProps) {
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'past'>('all');
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [openCalendarId, setOpenCalendarId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openCalendarId) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest('[data-cal-menu="true"]')) {
+        setOpenCalendarId(null);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenCalendarId(null);
+    };
+    document.addEventListener('click', handleClickOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('click', handleClickOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [openCalendarId]);
 
   const upcomingCount = events.filter(
     (e) => e.status === 'open' || e.status === 'upcoming'
@@ -138,14 +159,67 @@ export default function EventsClient({ events }: EventsClientProps) {
                   {isClosed ? (
                     <span className={styles.closedLabel}>Registration Closed</span>
                   ) : (
-                    <button
-                      type="button"
-                      className={styles.registerBtn}
-                      onClick={() => handleRegisterClick(event)}
-                    >
-                      <span>Register</span>
-                      <span aria-hidden="true">&rarr;</span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className={styles.registerBtn}
+                        onClick={() => handleRegisterClick(event)}
+                      >
+                        <span>Register</span>
+                        <span aria-hidden="true">&rarr;</span>
+                      </button>
+
+                      <div className={styles.calMenuWrap} data-cal-menu="true">
+                        <button
+                          type="button"
+                          className={styles.calBtn}
+                          aria-expanded={openCalendarId === event.id}
+                          aria-haspopup="menu"
+                          onClick={() =>
+                            setOpenCalendarId((prev) =>
+                              prev === event.id ? null : event.id
+                            )
+                          }
+                          title="Add to Calendar"
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect width="18" height="18" x="3" y="4" rx="2" />
+                            <path d="M16 2v4" />
+                            <path d="M8 2v4" />
+                            <path d="M3 10h18" />
+                            <path d="M12 14v4" />
+                            <path d="M10 16h4" />
+                          </svg>
+                          <span>Add to Calendar</span>
+                        </button>
+
+                        {openCalendarId === event.id && (
+                          <div className={styles.calDropdown} role="menu">
+                            <a
+                              href={getGoogleCalendarUrl(event)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              role="menuitem"
+                              className={styles.calOption}
+                              onClick={() => setOpenCalendarId(null)}
+                            >
+                              Google Calendar
+                            </a>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className={styles.calOption}
+                              onClick={() => {
+                                downloadEventIcs(event);
+                                setOpenCalendarId(null);
+                              }}
+                            >
+                              Download .ics (Apple / Outlook)
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </>
                   )}
                 </div>
               </div>

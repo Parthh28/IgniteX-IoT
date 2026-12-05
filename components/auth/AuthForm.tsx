@@ -58,7 +58,7 @@ export default function AuthForm({
           <p className={styles.subtext}>
             {view === 'signin'
               ? 'Member & Admin Portal'
-              : 'Enter your club email to receive a reset link'}
+              : 'Enter your Admin or Member email to receive a reset link'}
           </p>
         </div>
 
@@ -144,7 +144,7 @@ export default function AuthForm({
                 required
                 autoFocus
                 autoComplete="email"
-                placeholder="you@ignitexiot.edu"
+                placeholder="revaiotclub@gmail.com or member email"
                 className={styles.input}
                 disabled={isResetting}
               />

@@ -8,6 +8,7 @@ import {
   updateMemberProfileAction,
 } from '@/app/actions/auth';
 import { TeamMember } from '@/lib/types';
+import ActionLoadingOverlay from '@/components/ActionLoadingOverlay';
 import styles from './Account.module.css';
 
 interface AccountEditorProps {
@@ -68,6 +69,10 @@ export default function AccountEditor({
 
   return (
     <section className={styles.page}>
+      <ActionLoadingOverlay
+        visible={isSavingProfile || isChangingPw}
+        label={isChangingPw ? 'Updating password...' : 'Saving profile...'}
+      />
       <div className="container">
         <header className={styles.header}>
           <div>

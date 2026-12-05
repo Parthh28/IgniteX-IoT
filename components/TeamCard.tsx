@@ -115,7 +115,7 @@ export default function TeamCard({ member, onSelectMember }: TeamCardProps) {
 
           {isExpanded && (
             <div id={`subteam-${member.id}`} className={styles.subTeamPanel}>
-              <span className={styles.subTeamHeading}>Sub-Team Coordinators</span>
+              <span className={styles.subTeamHeading}>Team Coordinators</span>
               {member.sub_coordinators?.map((coord) => (
                 <button
                   key={coord.id}

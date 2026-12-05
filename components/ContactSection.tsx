@@ -25,7 +25,7 @@ export default function ContactSection() {
                 School of Computer Science and Applications (CSA)
               </h3>
               <p className={styles.infoText}>
-                IgniteX IoT Club &middot; Student-Driven Technology Community
+                REVA University &middot; IgniteX IoT Club
               </p>
             </div>
 

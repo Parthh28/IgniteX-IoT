@@ -78,10 +78,11 @@ const ALLOWED_IMAGE_TYPES = new Set([
 ]);
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
-async function uploadMemberPhotoFile(
+async function uploadImageToBucket(
   db: Awaited<ReturnType<typeof createClient>>,
+  bucket: 'member-photos' | 'gallery-photos',
   file: File,
-  memberName: string
+  nameHint: string
 ): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
     return {
@@ -105,15 +106,15 @@ async function uploadMemberPhotoFile(
           ? 'gif'
           : 'jpg';
   const safeSlug =
-    memberName
+    nameHint
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'member';
+      .replace(/^-|-$/g, '') || 'photo';
   const filePath = `${safeSlug}-${Date.now()}.${ext}`;
 
   const buffer = Buffer.from(await file.arrayBuffer());
   const { error } = await db.storage
-    .from('member-photos')
+    .from(bucket)
     .upload(filePath, buffer, {
       contentType: file.type,
       upsert: true,
@@ -123,8 +124,7 @@ async function uploadMemberPhotoFile(
     if (error.message.toLowerCase().includes('not found')) {
       return {
         ok: false,
-        error:
-          'Storage bucket "member-photos" not found. Run Section 4 of supabase/seed.sql in your Supabase SQL Editor first.',
+        error: `Storage bucket "${bucket}" not found. Run Section 4 of supabase/seed.sql in your Supabase SQL Editor first.`,
       };
     }
     return {
@@ -134,10 +134,18 @@ async function uploadMemberPhotoFile(
   }
 
   const { data: urlData } = db.storage
-    .from('member-photos')
+    .from(bucket)
     .getPublicUrl(filePath);
 
   return { ok: true, url: urlData.publicUrl };
+}
+
+async function uploadMemberPhotoFile(
+  db: Awaited<ReturnType<typeof createClient>>,
+  file: File,
+  memberName: string
+) {
+  return uploadImageToBucket(db, 'member-photos', file, memberName);
 }
 
 export async function adminLogin(
@@ -575,32 +583,54 @@ export async function createEventPhoto(
   const title = (formData.get('title') as string)?.trim() || '';
   const event_name = (formData.get('event_name') as string)?.trim() || null;
   const rawUrl = (formData.get('image_url') as string)?.trim() || null;
+  const imageFile = formData.get('image_file');
   const caption = (formData.get('caption') as string)?.trim() || null;
   const taken_date = (formData.get('taken_date') as string)?.trim() || null;
   const orderRaw = Number(formData.get('order_index'));
   const order_index = Number.isFinite(orderRaw) ? orderRaw : 0;
 
-  if (!title || !rawUrl) {
+  if (!title) {
     return {
       success: false,
-      message: 'Photo title and Image URL are required.',
-      error: 'Missing required fields',
+      message: 'Photo title is required.',
+      error: 'Missing title',
     };
   }
 
-  const urlCheck = validateOptionalHttpUrl(rawUrl, 'Image URL');
-  if (!urlCheck.ok || !urlCheck.value) {
+  let finalImageUrl: string | null = null;
+  if (imageFile instanceof File && imageFile.size > 0) {
+    const uploadRes = await uploadImageToBucket(
+      guard.db,
+      'gallery-photos',
+      imageFile,
+      title
+    );
+    if (!uploadRes.ok) {
+      return { success: false, message: uploadRes.error, error: uploadRes.error };
+    }
+    finalImageUrl = uploadRes.url;
+  } else if (rawUrl) {
+    const urlCheck = validateOptionalHttpUrl(rawUrl, 'Image URL');
+    if (!urlCheck.ok || !urlCheck.value) {
+      return {
+        success: false,
+        message: !urlCheck.ok ? urlCheck.error : 'Valid Image URL is required.',
+        error: 'Invalid URL',
+      };
+    }
+    finalImageUrl = urlCheck.value;
+  } else {
     return {
       success: false,
-      message: !urlCheck.ok ? urlCheck.error : 'Valid Image URL is required.',
-      error: 'Invalid URL',
+      message: 'Please upload an image file or provide an Image URL.',
+      error: 'Missing image',
     };
   }
 
   const { error } = await guard.db.from('event_photos').insert({
     title,
     event_name,
-    image_url: urlCheck.value,
+    image_url: finalImageUrl,
     caption,
     taken_date,
     order_index,

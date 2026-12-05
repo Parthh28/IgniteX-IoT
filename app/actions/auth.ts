@@ -1,5 +1,6 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
@@ -76,19 +77,29 @@ export async function signInAction(
       password,
     });
 
-    if (!error && data.user) {
-      failedTimestamps = [];
-      await clearDemoAdminCookie();
-      await clearDemoMemberCookie();
-      revalidatePath('/', 'layout');
-      if (data.user.email?.toLowerCase() === getAdminEmail()) {
-        redirect('/admin');
-      }
-      redirect('/account');
+    if (error || !data.user) {
+      failedTimestamps.push(Date.now());
+      const msg = error?.message?.toLowerCase().includes('email not confirmed')
+        ? 'Your Supabase account email is not confirmed yet. Confirm the user in Supabase → Authentication → Users.'
+        : error?.message || 'Invalid email or password.';
+      return {
+        success: false,
+        message: msg,
+        error: error?.message || 'Invalid credentials',
+      };
     }
+
+    failedTimestamps = [];
+    await clearDemoAdminCookie();
+    await clearDemoMemberCookie();
+    revalidatePath('/', 'layout');
+    if (data.user.email?.toLowerCase() === getAdminEmail()) {
+      redirect('/admin');
+    }
+    redirect('/account');
   }
 
-  // 2. Local development dummy accounts (disabled automatically in production)
+  // 2. Local development dummy accounts (only when Supabase is NOT configured)
   if (verifyDevDummyAdmin(email, password)) {
     failedTimestamps = [];
     await clearDemoMemberCookie();
@@ -137,19 +148,105 @@ export async function requestPasswordResetAction(
     };
   }
 
+  const reqHeaders = await headers();
+  const host = reqHeaders.get('x-forwarded-host') || reqHeaders.get('host');
+  const proto =
+    reqHeaders.get('x-forwarded-proto') ||
+    (host?.includes('localhost') ? 'http' : 'https');
+  const inferredOrigin = host ? `${proto}://${host}` : null;
+
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '') ||
+    inferredOrigin ||
     'http://localhost:3000';
 
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteUrl}/account`,
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${siteUrl}/auth/callback?next=/reset-password`,
   });
+
+  if (error) {
+    const isRateLimit =
+      error.status === 429 ||
+      error.message.toLowerCase().includes('rate limit');
+    return {
+      success: false,
+      message: isRateLimit
+        ? 'Too many reset emails requested. Please wait a minute and try again.'
+        : error.message,
+      error: error.message,
+    };
+  }
 
   return {
     success: true,
     message:
-      'If an account exists for that email, a password reset link has been sent.',
+      'If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.',
+  };
+}
+
+export async function updatePasswordAction(
+  _prevState: ActionResponse | null,
+  formData: FormData
+): Promise<ActionResponse> {
+  const password = (formData.get('password') as string) || '';
+  const confirmPassword = (formData.get('confirm_password') as string) || '';
+
+  if (password.length < 8) {
+    return {
+      success: false,
+      message: 'Password must be at least 8 characters long.',
+      error: 'Password too short',
+    };
+  }
+
+  if (password !== confirmPassword) {
+    return {
+      success: false,
+      message: 'Passwords do not match.',
+      error: 'Password mismatch',
+    };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return {
+      success: false,
+      message: 'Supabase is not configured.',
+      error: 'Supabase not configured',
+    };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      success: false,
+      message:
+        'Your reset session has expired. Please request a new password reset link.',
+      error: 'No active session',
+    };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    return {
+      success: false,
+      message: `Could not update password: ${error.message}`,
+      error: error.message,
+    };
+  }
+
+  await clearDemoAdminCookie();
+  await clearDemoMemberCookie();
+  await supabase.auth.signOut();
+  revalidatePath('/', 'layout');
+
+  return {
+    success: true,
+    message: 'Password updated successfully! You can now sign in with your new password.',
   };
 }
 

@@ -7,7 +7,6 @@ import {
 import './globals.css';
 import Navbar, { NavUser } from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import CanvasBg from '@/components/CanvasBg';
 import IntroOverlay from '@/components/IntroOverlay';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
 import {
@@ -38,9 +37,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'IgniteX IoT Club — School of CSA',
+  title: 'IgniteX IoT Club — School of CSA, REVA University',
   description:
-    'IgniteX IoT is a student-driven technology club under the School of Computer Science and Applications (CSA), dedicated to coding, AI, IoT, problem-solving, and creative innovation.',
+    'IgniteX IoT is a student-driven technology club under the School of Computer Science and Applications (CSA), REVA University, dedicated to coding, AI, IoT, problem-solving, and creative innovation.',
   keywords: [
     'IoT Club',
     'IgniteX',
@@ -130,7 +129,6 @@ export default async function RootLayout({
       <body suppressHydrationWarning>
         <IntroOverlay />
         <Navbar navUser={navUser} />
-        <CanvasBg />
         <main className="main-wrapper">{children}</main>
         <Footer />
       </body>

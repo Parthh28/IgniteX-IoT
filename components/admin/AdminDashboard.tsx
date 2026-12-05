@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useEffect, useState, useTransition } from 'react';
 import {
   adminLogout,
@@ -25,6 +26,7 @@ import {
   Registration,
   TeamMember,
 } from '@/lib/types';
+import ActionLoadingOverlay from '@/components/ActionLoadingOverlay';
 import styles from './Admin.module.css';
 
 type AdminTab = 'events' | 'team' | 'gallery' | 'registrations' | 'messages';
@@ -63,6 +65,8 @@ export default function AdminDashboard({
   const [photoFormNonce, setPhotoFormNonce] = useState(0);
   const [memberPhotoPreview, setMemberPhotoPreview] = useState<string>('');
   const [memberPhotoUrlValue, setMemberPhotoUrlValue] = useState<string>('');
+  const [galleryPhotoPreview, setGalleryPhotoPreview] = useState<string>('');
+  const [galleryPhotoUrlValue, setGalleryPhotoUrlValue] = useState<string>('');
   const [actionMsg, setActionMsg] = useState<ActionResponse | null>(null);
   const [confirmState, setConfirmState] = useState<PendingConfirmation | null>(
     null
@@ -112,6 +116,8 @@ export default function AdminDashboard({
   useEffect(() => {
     if (createPhotoState?.success) {
       setPhotoFormNonce((n) => n + 1);
+      setGalleryPhotoPreview('');
+      setGalleryPhotoUrlValue('');
       setActionMsg(createPhotoState);
     }
   }, [createPhotoState]);
@@ -353,8 +359,29 @@ export default function AdminDashboard({
     ? updateMemberState
     : createMemberState;
 
+  const isBusy =
+    isCreatingEvent ||
+    isUpdatingEvent ||
+    isCreatingMember ||
+    isUpdatingMember ||
+    isCreatingPhoto ||
+    isMutating;
+
+  const busyLabel = isCreatingEvent
+    ? 'Creating event...'
+    : isUpdatingEvent
+      ? 'Updating event...'
+      : isCreatingMember
+        ? 'Adding team member...'
+        : isUpdatingMember
+          ? 'Saving member changes...'
+          : isCreatingPhoto
+            ? 'Uploading & publishing photo...'
+            : 'Updating database...';
+
   return (
     <section className={styles.page}>
+      <ActionLoadingOverlay visible={isBusy} label={busyLabel} />
       <div className="container">
         <header className={styles.header}>
           <div>
@@ -366,6 +393,11 @@ export default function AdminDashboard({
           </div>
 
           <div className={styles.headerActions}>
+            {dbConnected && (
+              <Link href="/reset-password" className={styles.secondaryBtn}>
+                Change Password
+              </Link>
+            )}
             <form action={adminLogout}>
               <button type="submit" className={styles.secondaryBtn}>
                 Sign Out
@@ -1192,15 +1224,67 @@ export default function AdminDashboard({
                 </div>
 
                 <div className={styles.field}>
-                  <label htmlFor="ph-url" className={styles.label}>
-                    Image URL (https://...) *
-                  </label>
+                  <label className={styles.label}>Event Photo *</label>
+                  <div className={styles.galleryUploadBox}>
+                    {galleryPhotoPreview || galleryPhotoUrlValue ? (
+                      <div className={styles.galleryPreviewWrap}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={galleryPhotoPreview || galleryPhotoUrlValue}
+                          alt="Gallery preview"
+                          className={styles.galleryPreviewImg}
+                        />
+                      </div>
+                    ) : null}
+
+                    <div className={styles.photoUploadActions}>
+                      <label
+                        htmlFor="ph-file"
+                        className={styles.uploadFileBtn}
+                      >
+                        Upload Photo
+                        <input
+                          id="ph-file"
+                          name="image_file"
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          className={styles.hiddenFileInput}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              setGalleryPhotoPreview(URL.createObjectURL(file));
+                            }
+                          }}
+                        />
+                      </label>
+                      {(galleryPhotoPreview || galleryPhotoUrlValue) && (
+                        <button
+                          type="button"
+                          className={styles.secondaryBtn}
+                          onClick={() => {
+                            setGalleryPhotoPreview('');
+                            setGalleryPhotoUrlValue('');
+                            const inputEl = document.getElementById(
+                              'ph-file'
+                            ) as HTMLInputElement | null;
+                            if (inputEl) inputEl.value = '';
+                          }}
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <span className={styles.uploadHint}>
+                      JPG, PNG, WebP or GIF up to 5 MB
+                    </span>
+                  </div>
+
                   <input
                     id="ph-url"
                     name="image_url"
-                    type="url"
-                    required
-                    placeholder="https://... (Supabase Storage, Drive, Imgur, etc.)"
+                    value={galleryPhotoUrlValue}
+                    onChange={(e) => setGalleryPhotoUrlValue(e.target.value)}
+                    placeholder="Or paste Image URL (https://...)"
                     className={styles.input}
                   />
                 </div>
