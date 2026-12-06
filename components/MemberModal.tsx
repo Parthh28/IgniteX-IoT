@@ -59,12 +59,9 @@ export default function MemberModal({ member, isOpen, onClose }: MemberModalProp
   const courseText =
     member.course ||
     (member.is_faculty
-      ? 'Department of Computer Engineering (Faculty Mentor)'
-      : 'B.Tech Engineering · IgniteX IoT Club');
-  const projectsList =
-    member.projects && member.projects.length > 0
-      ? member.projects
-      : ['Club Hardware & IoT Prototyping Initiatives'];
+      ? 'School of CSA, REVA University (Faculty Mentor)'
+      : 'School of CSA, REVA University');
+  const projectsList = member.projects?.filter(Boolean) || [];
 
   const socials = member.social_links || {};
   const hasSocials = Boolean(
@@ -161,16 +158,18 @@ export default function MemberModal({ member, isOpen, onClose }: MemberModalProp
             <p className={styles.groupText}>{aboutText}</p>
           </div>
 
-          <div className={styles.infoGroup}>
-            <span className={styles.groupLabel}>Projects</span>
-            <ul className={styles.projectList}>
-              {projectsList.map((project, idx) => (
-                <li key={idx} className={styles.projectItem}>
-                  {project}
-                </li>
-              ))}
-            </ul>
-          </div>
+          {projectsList.length > 0 && (
+            <div className={styles.infoGroup}>
+              <span className={styles.groupLabel}>Projects</span>
+              <ul className={styles.projectList}>
+                {projectsList.map((project, idx) => (
+                  <li key={idx} className={styles.projectItem}>
+                    {project}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className={styles.infoGroup}>
             <span className={styles.groupLabel}>Social Links</span>
