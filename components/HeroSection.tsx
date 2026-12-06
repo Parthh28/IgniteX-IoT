@@ -90,48 +90,10 @@ const CORE_ACTIVITIES = [
   },
 ];
 
-const COMMUNITY_ACTIVITIES = [
-  {
-    title: 'Knowledge Sharing',
-    text: 'Peer-led sessions where members share their skills, project learnings, and new discoveries.',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-      </svg>
-    ),
-  },
-  {
-    title: 'Expert Talks & Mentorship',
-    text: 'Learn directly from experienced professionals, guest speakers, mentors, and senior members.',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-        <line x1="12" y1="19" x2="12" y2="22" />
-      </svg>
-    ),
-  },
-  {
-    title: 'Community & Collaboration',
-    text: 'Connect with students who share your passion and grow together in a supportive environment.',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="4" />
-        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-      </svg>
-    ),
-  },
-];
-
 const MEMBER_BENEFITS = [
   'Learn technologies beyond your academic syllabus',
   'Participate in workshops, competitions, and events',
   'Work on real-world projects and build your portfolio',
-  'Collaborate with students across different backgrounds',
-  'Learn from seniors, mentors, and fellow innovators',
   'Improve your communication and teamwork skills',
   'Explore new interests without fear of mistakes',
   'Turn your ideas into something real',
@@ -345,33 +307,17 @@ export default async function HeroSection() {
             </div>
           </Reveal>
 
-          <div className={styles.activitiesStack}>
-            <Reveal delay={60}>
-              <div className={styles.pillarsGridFour}>
-                {CORE_ACTIVITIES.map((act) => (
-                  <div key={act.title} className={styles.pillarCard}>
-                    <div className={styles.pillarIconWrapper}>{act.icon}</div>
-                    <h3 className={styles.pillarName}>{act.title}</h3>
-                    <p className={styles.pillarText}>{act.text}</p>
-                  </div>
-                ))}
-              </div>
-            </Reveal>
-
-            <Reveal delay={120}>
-              <div className={styles.pillarsGridThree}>
-                {COMMUNITY_ACTIVITIES.map((act) => (
-                  <div key={act.title} className={styles.pillarCard}>
-                    <div className={`${styles.pillarIconWrapper} ${styles.pillarIconWarm}`}>
-                      {act.icon}
-                    </div>
-                    <h3 className={styles.pillarName}>{act.title}</h3>
-                    <p className={styles.pillarText}>{act.text}</p>
-                  </div>
-                ))}
-              </div>
-            </Reveal>
-          </div>
+          <Reveal delay={60}>
+            <div className={styles.pillarsGridFour}>
+              {CORE_ACTIVITIES.map((act) => (
+                <div key={act.title} className={styles.pillarCard}>
+                  <div className={styles.pillarIconWrapper}>{act.icon}</div>
+                  <h3 className={styles.pillarName}>{act.title}</h3>
+                  <p className={styles.pillarText}>{act.text}</p>
+                </div>
+              ))}
+            </div>
+          </Reveal>
         </div>
       </section>
 
