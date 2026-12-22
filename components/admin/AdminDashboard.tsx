@@ -1010,28 +1010,6 @@ export default function AdminDashboard({
                       : 'Add Member'}
                 </button>
               </form>
-
-              <hr
-                style={{
-                  border: 'none',
-                  borderTop: '1px solid var(--border)',
-                  margin: '24px 0',
-                }}
-              />
-
-              <div className={styles.panelTitle}>
-                <span>How to Issue Member Logins</span>
-              </div>
-
-              <div className={styles.banner} style={{ marginBottom: 0 }}>
-                <strong>Zero-Service-Key Flow:</strong>
-                <br />
-                1. Add the member above with their <strong>Member Login Email</strong>.
-                <br />
-                2. In <strong>Supabase → Authentication → Users → Add User</strong>, create their account with that exact email and a temporary password.
-                <br />
-                3. They sign in at <code>/login</code> and can edit only their <strong>About</strong>, <strong>Projects</strong>, and <strong>Socials</strong> at <code>/account</code>.
-              </div>
             </div>
 
             <div className={styles.panel}>

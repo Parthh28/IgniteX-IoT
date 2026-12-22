@@ -140,7 +140,7 @@
 .avatar {
   width: 48px;
   height: 48px;
-  border-radius: 10px;
+  border-radius: 50%;
   background-color: var(--accent-subtle);
   border: 1px solid rgba(43, 130, 217, 0.35);
   color: var(--accent-primary);
@@ -150,6 +150,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+}
+
+.avatarPhoto {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(43, 130, 217, 0.4);
+  background-color: var(--bg-elevated);
   flex-shrink: 0;
 }
 

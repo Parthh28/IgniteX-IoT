@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   memberSignOutAction,
@@ -104,7 +105,18 @@ export default function AccountEditor({
             </div>
 
             <div className={styles.identityStrip}>
-              <span className={styles.avatar}>{getInitials(displayName)}</span>
+              {member?.photo_url ? (
+                <Image
+                  src={member.photo_url}
+                  alt={displayName}
+                  width={48}
+                  height={48}
+                  unoptimized
+                  className={styles.avatarPhoto}
+                />
+              ) : (
+                <span className={styles.avatar}>{getInitials(displayName)}</span>
+              )}
               <div>
                 <div className={styles.identityName}>{displayName}</div>
                 <div className={styles.identityMeta}>
@@ -314,9 +326,20 @@ export default function AccountEditor({
 
               <div className={styles.previewCard}>
                 <div className={styles.identityStrip} style={{ marginBottom: 0 }}>
-                  <span className={styles.avatar}>
-                    {getInitials(displayName)}
-                  </span>
+                  {member?.photo_url ? (
+                    <Image
+                      src={member.photo_url}
+                      alt={displayName}
+                      width={48}
+                      height={48}
+                      unoptimized
+                      className={styles.avatarPhoto}
+                    />
+                  ) : (
+                    <span className={styles.avatar}>
+                      {getInitials(displayName)}
+                    </span>
+                  )}
                   <div>
                     <div className={styles.identityName}>{displayName}</div>
                     <div className={styles.identityMeta}>{displayRole}</div>
