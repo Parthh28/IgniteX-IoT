@@ -7,7 +7,7 @@ import { requestPasswordResetAction } from '@/app/actions/auth';
 import ActionLoadingOverlay from '@/components/ActionLoadingOverlay';
 import styles from './Auth.module.css';
 
-const RESEND_COOLDOWN_SECONDS = 60;
+const RESEND_COOLDOWN_SECONDS = 30;
 
 export default function ForgotPasswordForm() {
   const [email, setEmail] = useState('');

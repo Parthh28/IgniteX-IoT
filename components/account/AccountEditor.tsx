@@ -3,7 +3,6 @@
 import { useActionState, useState } from 'react';
 import Link from 'next/link';
 import {
-  changeMemberPasswordAction,
   memberSignOutAction,
   updateMemberProfileAction,
 } from '@/app/actions/auth';
@@ -46,10 +45,6 @@ export default function AccountEditor({
     updateMemberProfileAction,
     null
   );
-  const [pwState, pwAction, isChangingPw] = useActionState(
-    changeMemberPasswordAction,
-    null
-  );
 
   const handleAddProject = () => {
     const trimmed = newProject.trim();
@@ -70,8 +65,8 @@ export default function AccountEditor({
   return (
     <section className={styles.page}>
       <ActionLoadingOverlay
-        visible={isSavingProfile || isChangingPw}
-        label={isChangingPw ? 'Updating password...' : 'Saving profile...'}
+        visible={isSavingProfile}
+        label="Saving profile..."
       />
       <div className="container">
         <header className={styles.header}>
@@ -363,68 +358,6 @@ export default function AccountEditor({
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div className={styles.card}>
-              <div className={styles.cardHeader}>
-                <h2 className={styles.cardTitle}>Reset / Change Password</h2>
-              </div>
-
-              <form action={pwAction} className={styles.form}>
-                <div className={styles.field}>
-                  <label htmlFor="new-pw" className={styles.label}>
-                    New Password (min 8 characters)
-                  </label>
-                  <input
-                    id="new-pw"
-                    name="new_password"
-                    type="password"
-                    required
-                    minLength={8}
-                    autoComplete="new-password"
-                    placeholder="Enter new password"
-                    className={styles.input}
-                    disabled={isChangingPw}
-                  />
-                </div>
-
-                <div className={styles.field}>
-                  <label htmlFor="confirm-pw" className={styles.label}>
-                    Confirm New Password
-                  </label>
-                  <input
-                    id="confirm-pw"
-                    name="confirm_password"
-                    type="password"
-                    required
-                    minLength={8}
-                    autoComplete="new-password"
-                    placeholder="Re-enter new password"
-                    className={styles.input}
-                    disabled={isChangingPw}
-                  />
-                </div>
-
-                {pwState && (
-                  <p
-                    className={
-                      pwState.success ? styles.alertSuccess : styles.alertError
-                    }
-                    role="status"
-                  >
-                    {pwState.message}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={isChangingPw}
-                  className={styles.secondaryBtn}
-                  style={{ width: '100%', padding: '10px 14px' }}
-                >
-                  {isChangingPw ? 'Updating password...' : 'Update Password'}
-                </button>
-              </form>
             </div>
           </div>
         </div>

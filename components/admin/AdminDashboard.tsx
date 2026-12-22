@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useActionState, useEffect, useState, useTransition } from 'react';
 import {
   adminLogout,
@@ -393,11 +392,6 @@ export default function AdminDashboard({
           </div>
 
           <div className={styles.headerActions}>
-            {dbConnected && (
-              <Link href="/reset-password" className={styles.secondaryBtn}>
-                Change Password
-              </Link>
-            )}
             <form action={adminLogout}>
               <button type="submit" className={styles.secondaryBtn}>
                 Sign Out
