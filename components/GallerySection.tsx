@@ -1,4 +1,5 @@
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { mergePhotos } from '@/lib/local-sandbox';
 import { EventPhoto } from '@/lib/types';
 import GalleryClient from './GalleryClient';
 import { Reveal } from './MotionKit';
@@ -23,6 +24,8 @@ export default async function GallerySection() {
       console.error('Error fetching event photos:', err);
     }
   }
+
+  photos = mergePhotos(photos);
 
   return (
     <section id="gallery" className={styles.section}>

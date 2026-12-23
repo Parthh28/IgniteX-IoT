@@ -43,3 +43,7 @@ next-env.d.ts
 # markdown docs (keep README.md)
 *.md
 !README.md
+
+# local dev sandbox data (never push to GitHub)
+.local-dev-data.json
+/public/uploads-dev/

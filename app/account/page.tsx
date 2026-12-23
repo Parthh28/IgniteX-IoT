@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import AccountEditor from '@/components/account/AccountEditor';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
+import { mergeTeamMembers } from '@/lib/local-sandbox';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { TeamMember } from '@/lib/types';
 
@@ -39,7 +40,8 @@ export default async function AccountPage() {
     .or(`auth_user_id.eq.${user.id},member_email.eq.${user.email.toLowerCase()}`)
     .maybeSingle();
 
-  const member = (data as TeamMember) || null;
+  const rawMember = (data as TeamMember) || null;
+  const member = rawMember ? mergeTeamMembers([rawMember])[0] || rawMember : null;
 
   return <AccountEditor userEmail={user.email} member={member} />;
 }

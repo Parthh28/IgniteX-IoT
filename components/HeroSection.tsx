@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { mergeEvents } from '@/lib/local-sandbox';
 import { Event } from '@/lib/types';
 import {
   AnimatedCounter,
@@ -119,6 +120,10 @@ export default async function HeroSection() {
       console.error('Error fetching past events in HeroSection:', err);
     }
   }
+
+  pastEvents = mergeEvents(pastEvents)
+    .filter((e) => e.status === 'closed')
+    .slice(0, 3);
 
   return (
     <div id="home">
@@ -393,6 +398,17 @@ export default async function HeroSection() {
                     className={styles.eventCard}
                     accent={idx % 2 === 0 ? 'blue' : 'orange'}
                   >
+                    {event.image_url && (
+                      <div className={styles.eventThumbWrap}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={event.image_url}
+                          alt={event.title}
+                          className={styles.eventThumb}
+                          loading="lazy"
+                        />
+                      </div>
+                    )}
                     <div className={styles.eventMetaRow}>
                       <span className={styles.eventTag}>{event.tag}</span>
                       <span className={styles.eventDate}>{event.date}</span>

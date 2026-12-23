@@ -5,6 +5,21 @@ import {
   getAdminEmail,
   isSupabaseAdminSession,
 } from '@/lib/admin-auth';
+import {
+  isLocalSandboxActive,
+  localAddEvent,
+  localAddMember,
+  localAddPhoto,
+  localDeleteEvent,
+  localDeleteMember,
+  localDeleteMessage,
+  localDeletePhoto,
+  localDeleteRegistration,
+  localUpdateEvent,
+  localUpdateMember,
+  resetLocalSandbox,
+  saveLocalUpload,
+} from '@/lib/local-sandbox';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { ActionResponse, EventMode, EventStatus } from '@/lib/types';
 
@@ -67,13 +82,49 @@ function validateOptionalHttpUrl(
   }
 }
 
-const ALLOWED_IMAGE_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/gif',
-]);
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+function detectImageFromMagicBytes(
+  buf: Buffer
+): { ext: string; mime: string } | null {
+  if (buf.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return { ext: 'jpg', mime: 'image/jpeg' };
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47
+  ) {
+    return { ext: 'png', mime: 'image/png' };
+  }
+  // GIF: 47 49 46 38
+  if (
+    buf[0] === 0x47 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x38
+  ) {
+    return { ext: 'gif', mime: 'image/gif' };
+  }
+  // WebP: RIFF....WEBP
+  if (
+    buf[0] === 0x52 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x46 &&
+    buf[8] === 0x57 &&
+    buf[9] === 0x45 &&
+    buf[10] === 0x42 &&
+    buf[11] === 0x50
+  ) {
+    return { ext: 'webp', mime: 'image/webp' };
+  }
+  return null;
+}
 
 async function uploadImageToBucket(
   db: Awaited<ReturnType<typeof createClient>>,
@@ -81,12 +132,6 @@ async function uploadImageToBucket(
   file: File,
   nameHint: string
 ): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-    return {
-      ok: false,
-      error: 'Photo must be a JPG, PNG, WebP, or GIF image.',
-    };
-  }
   if (file.size > MAX_PHOTO_BYTES) {
     return {
       ok: false,
@@ -94,26 +139,32 @@ async function uploadImageToBucket(
     };
   }
 
-  const ext =
-    file.type === 'image/png'
-      ? 'png'
-      : file.type === 'image/webp'
-        ? 'webp'
-        : file.type === 'image/gif'
-          ? 'gif'
-          : 'jpg';
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const detected = detectImageFromMagicBytes(buffer);
+  if (!detected) {
+    return {
+      ok: false,
+      error: 'Invalid image file. Only genuine JPG, PNG, WebP, or GIF images are allowed.',
+    };
+  }
+
+  // On localhost sandbox, save uploads locally so live Supabase Storage is never touched
+  if (isLocalSandboxActive()) {
+    const localUrl = saveLocalUpload(buffer, detected.ext, nameHint);
+    return { ok: true, url: localUrl };
+  }
+
   const safeSlug =
     nameHint
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'photo';
-  const filePath = `${safeSlug}-${Date.now()}.${ext}`;
+  const filePath = `${safeSlug}-${Date.now()}.${detected.ext}`;
 
-  const buffer = Buffer.from(await file.arrayBuffer());
   const { error } = await db.storage
     .from(bucket)
     .upload(filePath, buffer, {
-      contentType: file.type,
+      contentType: detected.mime,
       upsert: true,
     });
 
@@ -247,7 +298,33 @@ export async function createEvent(
   }
   payload.registration_link = linkCheck.value;
 
-  const { error } = await guard.db.from('events').insert(payload);
+  let image_url: string | null = null;
+  const thumbFile = formData.get('thumbnail_file');
+  if (thumbFile instanceof File && thumbFile.size > 0) {
+    const uploadRes = await uploadImageToBucket(
+      guard.db,
+      'gallery-photos',
+      thumbFile,
+      `event-${payload.title}`
+    );
+    if (!uploadRes.ok) {
+      return { success: false, message: uploadRes.error, error: uploadRes.error };
+    }
+    image_url = uploadRes.url;
+  }
+
+  if (isLocalSandboxActive()) {
+    localAddEvent({ ...payload, image_url });
+    revalidateAllSitePages();
+    return {
+      success: true,
+      message: `[Localhost Sandbox] Event "${payload.title}" created locally (live site untouched).`,
+    };
+  }
+
+  const { error } = await guard.db
+    .from('events')
+    .insert({ ...payload, image_url });
   if (error) {
     return {
       success: false,
@@ -290,7 +367,38 @@ export async function updateEvent(
   }
   payload.registration_link = linkCheck.value;
 
-  const { error } = await guard.db.from('events').update(payload).eq('id', id);
+  const removeThumb = formData.get('remove_thumbnail') === 'true';
+  const existingImageUrl =
+    (formData.get('existing_image_url') as string)?.trim() || null;
+  let image_url: string | null = removeThumb ? null : existingImageUrl;
+
+  const thumbFile = formData.get('thumbnail_file');
+  if (thumbFile instanceof File && thumbFile.size > 0) {
+    const uploadRes = await uploadImageToBucket(
+      guard.db,
+      'gallery-photos',
+      thumbFile,
+      `event-${payload.title}`
+    );
+    if (!uploadRes.ok) {
+      return { success: false, message: uploadRes.error, error: uploadRes.error };
+    }
+    image_url = uploadRes.url;
+  }
+
+  if (isLocalSandboxActive()) {
+    localUpdateEvent(id, { ...payload, image_url });
+    revalidateAllSitePages();
+    return {
+      success: true,
+      message: `[Localhost Sandbox] Event "${payload.title}" updated locally (live site untouched).`,
+    };
+  }
+
+  const { error } = await guard.db
+    .from('events')
+    .update({ ...payload, image_url })
+    .eq('id', id);
   if (error) {
     return {
       success: false,
@@ -309,6 +417,15 @@ export async function updateEventStatus(
 ): Promise<ActionResponse> {
   const guard = await requireAdminAndDb();
   if (!guard.ok) return guard.response;
+
+  if (isLocalSandboxActive()) {
+    localUpdateEvent(id, { status });
+    revalidateAllSitePages();
+    return {
+      success: true,
+      message: `[Localhost Sandbox] Status set to ${status} locally.`,
+    };
+  }
 
   const { error } = await guard.db
     .from('events')
@@ -330,6 +447,15 @@ export async function updateEventStatus(
 export async function deleteEvent(id: string): Promise<ActionResponse> {
   const guard = await requireAdminAndDb();
   if (!guard.ok) return guard.response;
+
+  if (isLocalSandboxActive()) {
+    localDeleteEvent(id);
+    revalidateAllSitePages();
+    return {
+      success: true,
+      message: '[Localhost Sandbox] Event hidden locally (live site untouched).',
+    };
+  }
 
   const { error } = await guard.db.from('events').delete().eq('id', id);
   if (error) {
@@ -408,6 +534,15 @@ export async function createTeamMember(
     payload.photo_url = photoCheck.value;
   }
 
+  if (isLocalSandboxActive()) {
+    localAddMember(payload);
+    revalidateAllSitePages();
+    return {
+      success: true,
+      message: `[Localhost Sandbox] Added "${payload.name}" locally (live site untouched).`,
+    };
+  }
+
   const { error } = await guard.db.from('team_members').insert(payload);
   if (error) {
     return {
@@ -461,6 +596,15 @@ export async function updateTeamMember(
     payload.photo_url = photoCheck.value;
   }
 
+  if (isLocalSandboxActive()) {
+    localUpdateMember(id, payload);
+    revalidateAllSitePages();
+    return {
+      success: true,
+      message: `[Localhost Sandbox] Updated "${payload.name}" locally (live site untouched).`,
+    };
+  }
+
   const { error } = await guard.db
     .from('team_members')
     .update(payload)
@@ -481,6 +625,15 @@ export async function updateTeamMember(
 export async function deleteTeamMember(id: string): Promise<ActionResponse> {
   const guard = await requireAdminAndDb();
   if (!guard.ok) return guard.response;
+
+  if (isLocalSandboxActive()) {
+    localDeleteMember(id);
+    revalidateAllSitePages();
+    return {
+      success: true,
+      message: '[Localhost Sandbox] Team member removed locally (live site untouched).',
+    };
+  }
 
   const { error } = await guard.db.from('team_members').delete().eq('id', id);
   if (error) {
@@ -503,6 +656,15 @@ export async function reorderTeamMember(
   if (!guard.ok) return guard.response;
 
   const safeOrder = Math.max(0, Math.floor(orderIndex));
+  if (isLocalSandboxActive()) {
+    localUpdateMember(id, { order_index: safeOrder });
+    revalidateAllSitePages();
+    return {
+      success: true,
+      message: `[Localhost Sandbox] Display order updated to #${safeOrder} locally.`,
+    };
+  }
+
   const { error } = await guard.db
     .from('team_members')
     .update({ order_index: safeOrder })
@@ -524,6 +686,15 @@ export async function deleteRegistration(id: string): Promise<ActionResponse> {
   const guard = await requireAdminAndDb();
   if (!guard.ok) return guard.response;
 
+  if (isLocalSandboxActive()) {
+    localDeleteRegistration(id);
+    revalidatePath('/admin');
+    return {
+      success: true,
+      message: '[Localhost Sandbox] Registration removed locally.',
+    };
+  }
+
   const { error } = await guard.db.from('registrations').delete().eq('id', id);
   if (error) {
     return {
@@ -540,6 +711,15 @@ export async function deleteRegistration(id: string): Promise<ActionResponse> {
 export async function deleteContactMessage(id: string): Promise<ActionResponse> {
   const guard = await requireAdminAndDb();
   if (!guard.ok) return guard.response;
+
+  if (isLocalSandboxActive()) {
+    localDeleteMessage(id);
+    revalidatePath('/admin');
+    return {
+      success: true,
+      message: '[Localhost Sandbox] Message removed locally.',
+    };
+  }
 
   const { error } = await guard.db
     .from('contact_submissions')
@@ -616,6 +796,22 @@ export async function createEventPhoto(
     };
   }
 
+  if (isLocalSandboxActive()) {
+    localAddPhoto({
+      title,
+      event_name,
+      image_url: finalImageUrl,
+      caption,
+      taken_date,
+      order_index,
+    });
+    revalidateAllSitePages();
+    return {
+      success: true,
+      message: `[Localhost Sandbox] Added "${title}" locally (live site untouched).`,
+    };
+  }
+
   const { error } = await guard.db.from('event_photos').insert({
     title,
     event_name,
@@ -641,6 +837,15 @@ export async function deleteEventPhoto(id: string): Promise<ActionResponse> {
   const guard = await requireAdminAndDb();
   if (!guard.ok) return guard.response;
 
+  if (isLocalSandboxActive()) {
+    localDeletePhoto(id);
+    revalidateAllSitePages();
+    return {
+      success: true,
+      message: '[Localhost Sandbox] Photo removed locally (live site untouched).',
+    };
+  }
+
   const { error } = await guard.db.from('event_photos').delete().eq('id', id);
   if (error) {
     return {
@@ -652,4 +857,23 @@ export async function deleteEventPhoto(id: string): Promise<ActionResponse> {
 
   revalidateAllSitePages();
   return { success: true, message: 'Photo removed from gallery.' };
+}
+
+export async function resetLocalSandboxAction(): Promise<ActionResponse> {
+  if (!isLocalSandboxActive()) {
+    return {
+      success: false,
+      message: 'Local sandbox is only available on localhost.',
+      error: 'Not in local sandbox',
+    };
+  }
+  const guard = await requireAdminAndDb();
+  if (!guard.ok) return guard.response;
+
+  resetLocalSandbox();
+  revalidateAllSitePages();
+  return {
+    success: true,
+    message: 'Cleared all local sandbox changes — now showing exact live site data.',
+  };
 }

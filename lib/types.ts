@@ -14,6 +14,7 @@ export interface Event {
   tag: string;
   status: EventStatus;
   registration_link?: string | null;
+  image_url?: string | null;
   created_at?: string;
 }
 

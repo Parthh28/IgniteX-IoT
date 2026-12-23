@@ -18,8 +18,11 @@ CREATE TABLE IF NOT EXISTS events (
     tag TEXT NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('open', 'closed', 'upcoming')),
     registration_link TEXT,
+    image_url TEXT,
     created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc'::TEXT, NOW()) NOT NULL
 );
+
+ALTER TABLE events ADD COLUMN IF NOT EXISTS image_url TEXT;
 
 -- Table: registrations
 CREATE TABLE IF NOT EXISTS registrations (
@@ -102,8 +105,11 @@ $$;
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.is_ignitex_admin() TO anon, authenticated;
 
-GRANT SELECT ON TABLE events, team_members, event_photos TO anon;
-GRANT INSERT ON TABLE registrations, contact_submissions TO anon;
+GRANT SELECT ON TABLE events, event_photos TO anon;
+REVOKE SELECT ON TABLE team_members FROM anon;
+GRANT SELECT (id, name, role, bio, photo_url, is_faculty, order_index, parent_id, course, projects, social_links, created_at) ON TABLE team_members TO anon;
+GRANT INSERT ON TABLE registrations TO anon;
+REVOKE INSERT ON TABLE contact_submissions FROM anon;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE events, team_members, event_photos, registrations, contact_submissions TO authenticated;
 
@@ -152,12 +158,49 @@ CREATE POLICY "Allow member to update own profile"
       OR lower(coalesce(member_email, '')) = lower(coalesce(auth.jwt() ->> 'email', ''))
     );
 
--- ---- REGISTRATIONS (Strict PII Protection) ----
+-- Prevent non-admin members from tampering with admin-managed columns
+CREATE OR REPLACE FUNCTION public.enforce_member_update_columns()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF NOT public.is_ignitex_admin() THEN
+    IF NEW.name IS DISTINCT FROM OLD.name
+       OR NEW.role IS DISTINCT FROM OLD.role
+       OR NEW.photo_url IS DISTINCT FROM OLD.photo_url
+       OR NEW.is_faculty IS DISTINCT FROM OLD.is_faculty
+       OR NEW.order_index IS DISTINCT FROM OLD.order_index
+       OR NEW.parent_id IS DISTINCT FROM OLD.parent_id
+       OR NEW.member_email IS DISTINCT FROM OLD.member_email
+       OR NEW.course IS DISTINCT FROM OLD.course THEN
+      RAISE EXCEPTION 'Only the club admin can modify name, role, photo, hierarchy, course, or login email.';
+    END IF;
+    IF OLD.auth_user_id IS NOT NULL AND NEW.auth_user_id IS DISTINCT FROM OLD.auth_user_id THEN
+      RAISE EXCEPTION 'Cannot reassign auth_user_id.';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_enforce_member_update_columns ON team_members;
+CREATE TRIGGER trg_enforce_member_update_columns
+    BEFORE UPDATE ON team_members
+    FOR EACH ROW
+    EXECUTE FUNCTION public.enforce_member_update_columns();
+
+-- ---- REGISTRATIONS (Strict PII Protection & Open Events Only) ----
 DROP POLICY IF EXISTS "Allow public read access to registrations" ON registrations;
 DROP POLICY IF EXISTS "Allow public insert to registrations" ON registrations;
 CREATE POLICY "Allow public insert to registrations"
     ON registrations FOR INSERT
-    WITH CHECK (true);
+    WITH CHECK (
+      EXISTS (
+        SELECT 1 FROM events
+        WHERE events.id = registrations.event_id
+          AND events.status IN ('open', 'upcoming')
+      )
+    );
 
 DROP POLICY IF EXISTS "Allow admin full access to registrations" ON registrations;
 CREATE POLICY "Allow admin full access to registrations"
@@ -166,12 +209,9 @@ CREATE POLICY "Allow admin full access to registrations"
     USING (public.is_ignitex_admin())
     WITH CHECK (public.is_ignitex_admin());
 
--- ---- CONTACT SUBMISSIONS (Strict PII Protection) ----
+-- ---- CONTACT SUBMISSIONS (Admin Only — Public Form Disabled) ----
 DROP POLICY IF EXISTS "Allow public read access to contact_submissions" ON contact_submissions;
 DROP POLICY IF EXISTS "Allow public insert to contact_submissions" ON contact_submissions;
-CREATE POLICY "Allow public insert to contact_submissions"
-    ON contact_submissions FOR INSERT
-    WITH CHECK (true);
 
 DROP POLICY IF EXISTS "Allow admin full access to contact_submissions" ON contact_submissions;
 CREATE POLICY "Allow admin full access to contact_submissions"
@@ -224,3 +264,28 @@ DROP POLICY IF EXISTS "Admin delete member photos" ON storage.objects;
 CREATE POLICY "Admin delete member photos"
     ON storage.objects FOR DELETE
     USING (bucket_id = 'member-photos' AND public.is_ignitex_admin());
+
+-- Supabase Storage Bucket for Event Gallery & Thumbnails
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('gallery-photos', 'gallery-photos', true)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
+DROP POLICY IF EXISTS "Public read access to gallery photos" ON storage.objects;
+CREATE POLICY "Public read access to gallery photos"
+    ON storage.objects FOR SELECT
+    USING (bucket_id = 'gallery-photos');
+
+DROP POLICY IF EXISTS "Admin upload gallery photos" ON storage.objects;
+CREATE POLICY "Admin upload gallery photos"
+    ON storage.objects FOR INSERT
+    WITH CHECK (bucket_id = 'gallery-photos' AND public.is_ignitex_admin());
+
+DROP POLICY IF EXISTS "Admin update gallery photos" ON storage.objects;
+CREATE POLICY "Admin update gallery photos"
+    ON storage.objects FOR UPDATE
+    USING (bucket_id = 'gallery-photos' AND public.is_ignitex_admin());
+
+DROP POLICY IF EXISTS "Admin delete gallery photos" ON storage.objects;
+CREATE POLICY "Admin delete gallery photos"
+    ON storage.objects FOR DELETE
+    USING (bucket_id = 'gallery-photos' AND public.is_ignitex_admin());

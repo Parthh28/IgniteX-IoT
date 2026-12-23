@@ -5,6 +5,14 @@ import {
   isAdminAuthenticated,
   isSupabaseAdminSession,
 } from '@/lib/admin-auth';
+import {
+  isLocalSandboxActive,
+  mergeEvents,
+  mergeMessages,
+  mergePhotos,
+  mergeRegistrations,
+  mergeTeamMembers,
+} from '@/lib/local-sandbox';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import {
   ContactSubmission,
@@ -99,6 +107,13 @@ export default async function AdminPage() {
     }
   }
 
+  const localSandbox = isLocalSandboxActive();
+  events = mergeEvents(events);
+  teamMembers = mergeTeamMembers(teamMembers);
+  registrations = mergeRegistrations(registrations);
+  messages = mergeMessages(messages);
+  photos = mergePhotos(photos);
+
   return (
     <AdminDashboard
       events={events}
@@ -107,6 +122,7 @@ export default async function AdminPage() {
       messages={messages}
       photos={photos}
       dbConnected={dbConnected}
+      localSandbox={localSandbox}
     />
   );
 }

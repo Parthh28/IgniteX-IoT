@@ -12,6 +12,7 @@ import {
   deleteRegistration,
   deleteTeamMember,
   reorderTeamMember,
+  resetLocalSandboxAction,
   updateEvent,
   updateEventStatus,
   updateTeamMember,
@@ -45,6 +46,7 @@ interface AdminDashboardProps {
   messages: ContactSubmission[];
   photos: EventPhoto[];
   dbConnected: boolean;
+  localSandbox?: boolean;
 }
 
 export default function AdminDashboard({
@@ -54,6 +56,7 @@ export default function AdminDashboard({
   messages,
   photos,
   dbConnected,
+  localSandbox = false,
 }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('events');
   const [editingEvent, setEditingEvent] = useState<Event | null>(null);
@@ -66,6 +69,8 @@ export default function AdminDashboard({
   const [memberPhotoUrlValue, setMemberPhotoUrlValue] = useState<string>('');
   const [galleryPhotoPreview, setGalleryPhotoPreview] = useState<string>('');
   const [galleryPhotoUrlValue, setGalleryPhotoUrlValue] = useState<string>('');
+  const [eventThumbPreview, setEventThumbPreview] = useState<string>('');
+  const [eventThumbRemoved, setEventThumbRemoved] = useState<boolean>(false);
   const [actionMsg, setActionMsg] = useState<ActionResponse | null>(null);
   const [confirmState, setConfirmState] = useState<PendingConfirmation | null>(
     null
@@ -122,8 +127,15 @@ export default function AdminDashboard({
   }, [createPhotoState]);
 
   useEffect(() => {
+    setEventThumbPreview('');
+    setEventThumbRemoved(false);
+  }, [editingEvent, eventFormNonce]);
+
+  useEffect(() => {
     if (createEventState?.success) {
       setEventFormNonce((n) => n + 1);
+      setEventThumbPreview('');
+      setEventThumbRemoved(false);
       setActionMsg(createEventState);
     }
   }, [createEventState]);
@@ -131,6 +143,8 @@ export default function AdminDashboard({
   useEffect(() => {
     if (updateEventState?.success) {
       setEditingEvent(null);
+      setEventThumbPreview('');
+      setEventThumbRemoved(false);
       setActionMsg(updateEventState);
     }
   }, [updateEventState]);
@@ -400,6 +414,38 @@ export default function AdminDashboard({
           </div>
         </header>
 
+        {localSandbox && (
+          <div
+            className={styles.banner}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '12px',
+            }}
+          >
+            <span>
+              <strong>Localhost Sandbox Active:</strong> Showing live data from
+              your main site. Any edits, uploads, or deletes here stay local and
+              will <strong>not</strong> affect the hosted site.
+            </span>
+            <button
+              type="button"
+              disabled={isMutating}
+              className={styles.secondaryBtn}
+              onClick={() => {
+                startTransition(async () => {
+                  const res = await resetLocalSandboxAction();
+                  setActionMsg(res);
+                });
+              }}
+            >
+              Reset Local Changes
+            </button>
+          </div>
+        )}
+
         {!dbConnected && (
           <div className={styles.banner}>
             <strong>Supabase Admin session not active:</strong> Set{' '}
@@ -649,6 +695,80 @@ export default function AdminDashboard({
                     placeholder="https://..."
                     className={styles.input}
                   />
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label}>Event Thumbnail (optional)</label>
+                  <input
+                    type="hidden"
+                    name="existing_image_url"
+                    value={editingEvent?.image_url || ''}
+                  />
+                  <input
+                    type="hidden"
+                    name="remove_thumbnail"
+                    value={eventThumbRemoved ? 'true' : 'false'}
+                  />
+                  <div className={styles.galleryUploadBox}>
+                    {(eventThumbPreview ||
+                      (!eventThumbRemoved && editingEvent?.image_url)) && (
+                      <div className={styles.eventThumbPreviewWrap}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={
+                            eventThumbPreview ||
+                            editingEvent?.image_url ||
+                            ''
+                          }
+                          alt="Event thumbnail preview"
+                          className={styles.galleryPreviewImg}
+                        />
+                      </div>
+                    )}
+
+                    <div className={styles.photoUploadActions}>
+                      <label
+                        htmlFor="ev-thumb-file"
+                        className={styles.uploadFileBtn}
+                      >
+                        Upload Thumbnail
+                        <input
+                          id="ev-thumb-file"
+                          name="thumbnail_file"
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          className={styles.hiddenFileInput}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              setEventThumbPreview(URL.createObjectURL(file));
+                              setEventThumbRemoved(false);
+                            }
+                          }}
+                        />
+                      </label>
+                      {(eventThumbPreview ||
+                        (!eventThumbRemoved && editingEvent?.image_url)) && (
+                        <button
+                          type="button"
+                          className={styles.secondaryBtn}
+                          onClick={() => {
+                            setEventThumbPreview('');
+                            setEventThumbRemoved(true);
+                            const inputEl = document.getElementById(
+                              'ev-thumb-file'
+                            ) as HTMLInputElement | null;
+                            if (inputEl) inputEl.value = '';
+                          }}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <span className={styles.uploadHint}>
+                      JPG, PNG, WebP or GIF up to 5 MB (4:5 poster recommended)
+                    </span>
+                  </div>
                 </div>
 
                 <div className={styles.field}>

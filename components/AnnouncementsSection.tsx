@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { mergeEvents } from '@/lib/local-sandbox';
 import { Event } from '@/lib/types';
 import { Reveal, SpotlightCard } from './MotionKit';
 import styles from './AnnouncementsSection.module.css';
@@ -23,6 +24,10 @@ export default async function AnnouncementsSection() {
       console.error('Error fetching announcements:', err);
     }
   }
+
+  upcomingEvents = mergeEvents(upcomingEvents).filter(
+    (e) => e.status === 'open' || e.status === 'upcoming'
+  );
 
   return (
     <section id="announcements" className={styles.section}>

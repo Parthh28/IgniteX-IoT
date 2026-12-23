@@ -1,4 +1,5 @@
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { mergeTeamMembers } from '@/lib/local-sandbox';
 import { TeamMember } from '@/lib/types';
 import TeamClient from './TeamClient';
 import styles from './TeamSection.module.css';
@@ -12,11 +13,13 @@ export default async function TeamSection() {
       const supabase = await createClient();
       const { data, error } = await supabase
         .from('team_members')
-        .select('*')
+        .select(
+          'id, name, role, bio, photo_url, is_faculty, order_index, parent_id, course, projects, social_links'
+        )
         .order('order_index', { ascending: true });
 
       if (!error && data) {
-        const allMembers = data as TeamMember[];
+        const allMembers = mergeTeamMembers(data as TeamMember[]);
         const primary = allMembers.filter((m) => !m.parent_id);
         const subCoords = allMembers.filter((m) => m.parent_id !== null);
 

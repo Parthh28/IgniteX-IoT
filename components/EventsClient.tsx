@@ -120,6 +120,18 @@ export default function EventsClient({ events }: EventsClientProps) {
 
             return (
               <div key={event.id} className={styles.eventCard}>
+                {event.image_url && (
+                  <div className={styles.eventThumbWrap}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={event.image_url}
+                      alt={event.title}
+                      className={styles.eventThumb}
+                      loading="lazy"
+                    />
+                  </div>
+                )}
+
                 <div className={styles.cardHeader}>
                   <span className={styles.eventTag}>{event.tag}</span>
                   <span className={`${styles.statusBadge} ${statusClass}`}>

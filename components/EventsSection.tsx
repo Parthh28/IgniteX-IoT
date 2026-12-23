@@ -1,4 +1,5 @@
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
+import { mergeEvents } from '@/lib/local-sandbox';
 import { Event } from '@/lib/types';
 import EventsClient from './EventsClient';
 import styles from './EventsSection.module.css';
@@ -21,6 +22,8 @@ export default async function EventsSection() {
       console.error('Error fetching events in EventsSection:', err);
     }
   }
+
+  events = mergeEvents(events);
 
   return (
     <section id="events" className={styles.section}>

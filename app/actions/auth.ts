@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getAdminEmail } from '@/lib/admin-auth';
+import { isLocalSandboxActive, localUpdateMember } from '@/lib/local-sandbox';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { ActionResponse, MemberSocialLinks } from '@/lib/types';
 
@@ -325,6 +326,21 @@ export async function updateMemberProfileAction(
     };
   }
 
+  if (isLocalSandboxActive()) {
+    localUpdateMember(memberRow.id, {
+      bio,
+      projects: projects.length > 0 ? projects : null,
+      social_links,
+    });
+    revalidatePath('/team');
+    revalidatePath('/account');
+    return {
+      success: true,
+      message:
+        '[Localhost Sandbox] Profile saved locally (live site untouched).',
+    };
+  }
+
   const { error: updateErr } = await supabase
     .from('team_members')
     .update({
@@ -348,64 +364,5 @@ export async function updateMemberProfileAction(
   return {
     success: true,
     message: 'Profile saved! Your About, Projects, and Socials are now live on the Team page.',
-  };
-}
-
-export async function changeMemberPasswordAction(
-  _prevState: ActionResponse | null,
-  formData: FormData
-): Promise<ActionResponse> {
-  if (!isSupabaseConfigured()) {
-    return {
-      success: false,
-      message: 'Supabase Auth is not connected.',
-      error: 'Supabase not configured',
-    };
-  }
-
-  const newPassword = (formData.get('new_password') as string) || '';
-  const confirmPassword = (formData.get('confirm_password') as string) || '';
-
-  if (newPassword.length < 8) {
-    return {
-      success: false,
-      message: 'New password must be at least 8 characters long.',
-      error: 'Password too short',
-    };
-  }
-
-  if (newPassword !== confirmPassword) {
-    return {
-      success: false,
-      message: 'Passwords do not match.',
-      error: 'Password mismatch',
-    };
-  }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return {
-      success: false,
-      message: 'Please sign in first.',
-      error: 'Unauthorized',
-    };
-  }
-
-  const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) {
-    return {
-      success: false,
-      message: error.message || 'Could not update password.',
-      error: error.message,
-    };
-  }
-
-  return {
-    success: true,
-    message: 'Your password has been updated successfully.',
   };
 }
