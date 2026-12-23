@@ -162,9 +162,9 @@ export default async function HeroSection() {
                     <span>Explore Events</span>
                     <span aria-hidden="true">&rarr;</span>
                   </Link>
-                  <Link href="/#contact" className={styles.secondaryCta}>
+                  <a href="#contact" className={styles.secondaryCta}>
                     Become a Member
-                  </Link>
+                  </a>
                 </div>
               </Reveal>
             </div>
@@ -342,11 +342,11 @@ export default async function HeroSection() {
                   a willingness to learn.
                 </p>
                 <div className={styles.ctaGroup}>
-                  <Link href="/#contact" className={styles.primaryCta}>
+                  <a href="#contact" className={styles.primaryCta}>
                     <span>Join the Club</span>
                     <span aria-hidden="true">&rarr;</span>
-                  </Link>
-                  <Link href="/#team" className={styles.secondaryCta}>
+                  </a>
+                  <Link href="/team" className={styles.secondaryCta}>
                     Meet the Team
                   </Link>
                 </div>

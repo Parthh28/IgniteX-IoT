@@ -1,16 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import AuthForm from '@/components/auth/AuthForm';
-import {
-  getAdminEmail,
-  isAdminAuthenticated,
-  isUsingDummyAdmin,
-} from '@/lib/admin-auth';
-import {
-  DEV_DUMMY_MEMBER_EMAIL,
-  isDemoMemberAuthenticated,
-  isDemoMemberEnabled,
-} from '@/lib/member-demo';
+import { isAdminAuthenticated } from '@/lib/admin-auth';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -22,13 +13,8 @@ export const metadata: Metadata = {
 };
 
 export default async function LoginPage() {
-  const isAdmin = await isAdminAuthenticated();
-  if (isAdmin) {
+  if (await isAdminAuthenticated()) {
     redirect('/admin');
-  }
-
-  if (await isDemoMemberAuthenticated()) {
-    redirect('/account');
   }
 
   if (isSupabaseConfigured()) {
@@ -41,12 +27,5 @@ export default async function LoginPage() {
     }
   }
 
-  return (
-    <AuthForm
-      showDummyAdminHint={isUsingDummyAdmin()}
-      dummyAdminEmail={getAdminEmail()}
-      showDummyMemberHint={isDemoMemberEnabled()}
-      dummyMemberEmail={DEV_DUMMY_MEMBER_EMAIL}
-    />
-  );
+  return <AuthForm />;
 }

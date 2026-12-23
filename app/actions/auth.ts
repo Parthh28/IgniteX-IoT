@@ -3,19 +3,7 @@
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import {
-  clearDemoAdminCookie,
-  createDemoAdminCookie,
-  getAdminEmail,
-  verifyDevDummyAdmin,
-} from '@/lib/admin-auth';
-import {
-  clearDemoMemberCookie,
-  createDemoMemberCookie,
-  isDemoMemberAuthenticated,
-  updateDemoMemberProfile,
-  verifyDemoMemberCredentials,
-} from '@/lib/member-demo';
+import { getAdminEmail } from '@/lib/admin-auth';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { ActionResponse, MemberSocialLinks } from '@/lib/types';
 
@@ -69,59 +57,38 @@ export async function signInAction(
     };
   }
 
-  // 1. Real Supabase Auth sign-in (works for BOTH Admin & Members via Postgres RLS)
-  if (isSupabaseConfigured()) {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (error || !data.user) {
-      failedTimestamps.push(Date.now());
-      const msg = error?.message?.toLowerCase().includes('email not confirmed')
-        ? 'Your Supabase account email is not confirmed yet. Confirm the user in Supabase → Authentication → Users.'
-        : error?.message || 'Invalid email or password.';
-      return {
-        success: false,
-        message: msg,
-        error: error?.message || 'Invalid credentials',
-      };
-    }
-
-    failedTimestamps = [];
-    await clearDemoAdminCookie();
-    await clearDemoMemberCookie();
-    revalidatePath('/', 'layout');
-    if (data.user.email?.toLowerCase() === getAdminEmail()) {
-      redirect('/admin');
-    }
-    redirect('/account');
+  if (!isSupabaseConfigured()) {
+    return {
+      success: false,
+      message: 'Authentication service is not configured.',
+      error: 'Supabase not configured',
+    };
   }
 
-  // 2. Local development dummy accounts (only when Supabase is NOT configured)
-  if (verifyDevDummyAdmin(email, password)) {
-    failedTimestamps = [];
-    await clearDemoMemberCookie();
-    await createDemoAdminCookie();
-    revalidatePath('/', 'layout');
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (error || !data.user) {
+    failedTimestamps.push(Date.now());
+    const msg = error?.message?.toLowerCase().includes('email not confirmed')
+      ? 'Your Supabase account email is not confirmed yet. Confirm the user in Supabase → Authentication → Users.'
+      : error?.message || 'Invalid email or password.';
+    return {
+      success: false,
+      message: msg,
+      error: error?.message || 'Invalid credentials',
+    };
+  }
+
+  failedTimestamps = [];
+  revalidatePath('/', 'layout');
+  if (data.user.email?.toLowerCase() === getAdminEmail()) {
     redirect('/admin');
   }
-
-  if (verifyDemoMemberCredentials(email, password)) {
-    failedTimestamps = [];
-    await clearDemoAdminCookie();
-    await createDemoMemberCookie();
-    revalidatePath('/', 'layout');
-    redirect('/account');
-  }
-
-  failedTimestamps.push(Date.now());
-  return {
-    success: false,
-    message: 'Invalid email or password.',
-    error: 'Invalid credentials',
-  };
+  redirect('/account');
 }
 
 export async function requestPasswordResetAction(
@@ -239,8 +206,6 @@ export async function updatePasswordAction(
     };
   }
 
-  await clearDemoAdminCookie();
-  await clearDemoMemberCookie();
   await supabase.auth.signOut();
   revalidatePath('/', 'layout');
 
@@ -251,7 +216,6 @@ export async function updatePasswordAction(
 }
 
 export async function memberSignOutAction(): Promise<void> {
-  await clearDemoMemberCookie();
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     await supabase.auth.signOut();
@@ -268,9 +232,7 @@ export async function updateMemberProfileAction(
   _prevState: ActionResponse | null,
   formData: FormData
 ): Promise<ActionResponse> {
-  const isDemoMember = await isDemoMemberAuthenticated();
-
-  if (!isDemoMember && !isSupabaseConfigured()) {
+  if (!isSupabaseConfigured()) {
     return {
       success: false,
       message: 'Supabase is not configured to save profile changes.',
@@ -335,19 +297,6 @@ export async function updateMemberProfileAction(
     email: publicEmail,
   };
 
-  if (isDemoMember) {
-    updateDemoMemberProfile({
-      bio,
-      projects: projects.length > 0 ? projects : null,
-      social_links,
-    });
-    revalidatePath('/account');
-    return {
-      success: true,
-      message: 'Demo member profile updated! (Local preview session)',
-    };
-  }
-
   const supabase = await createClient();
   const {
     data: { user },
@@ -406,14 +355,6 @@ export async function changeMemberPasswordAction(
   _prevState: ActionResponse | null,
   formData: FormData
 ): Promise<ActionResponse> {
-  if (await isDemoMemberAuthenticated()) {
-    return {
-      success: true,
-      message:
-        'Demo member password check passed. Real member passwords are updated in Supabase Auth once provisioned.',
-    };
-  }
-
   if (!isSupabaseConfigured()) {
     return {
       success: false,

@@ -1,7 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const DEMO_ADMIN_COOKIE = 'ignitex_demo_admin_session';
 const DEFAULT_ADMIN_EMAIL = 'revaiotclub@gmail.com';
 
 function getAdminEmail(): string {
@@ -9,14 +8,6 @@ function getAdminEmail(): string {
 }
 
 export async function proxy(request: NextRequest) {
-  // In local development only, allow the dev demo admin cookie
-  if (
-    process.env.NODE_ENV !== 'production' &&
-    request.cookies.get(DEMO_ADMIN_COOKIE)?.value === 'active'
-  ) {
-    return NextResponse.next();
-  }
-
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -69,4 +60,3 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: ['/admin', '/admin/:path*'],
 };
-

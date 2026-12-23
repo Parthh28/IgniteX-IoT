@@ -7,19 +7,7 @@ import { signInAction } from '@/app/actions/auth';
 import ActionLoadingOverlay from '@/components/ActionLoadingOverlay';
 import styles from './Auth.module.css';
 
-interface AuthFormProps {
-  showDummyAdminHint: boolean;
-  dummyAdminEmail: string;
-  showDummyMemberHint: boolean;
-  dummyMemberEmail: string;
-}
-
-export default function AuthForm({
-  showDummyAdminHint,
-  dummyAdminEmail,
-  showDummyMemberHint,
-  dummyMemberEmail,
-}: AuthFormProps) {
+export default function AuthForm() {
   const [showPassword, setShowPassword] = useState(false);
 
   const [signInState, signInFormAction, isSigningIn] = useActionState(
@@ -124,26 +112,6 @@ export default function AuthForm({
           <Link href="/" className={styles.homeLink}>
             &larr; Return to website
           </Link>
-
-          {(showDummyAdminHint || showDummyMemberHint) && (
-            <details className={styles.devDetails}>
-              <summary className={styles.devSummary}>
-                Dev demo credentials
-              </summary>
-              <div className={styles.devContent}>
-                {showDummyAdminHint && (
-                  <span>
-                    Admin: {dummyAdminEmail} / IgniteX@2026
-                  </span>
-                )}
-                {showDummyMemberHint && (
-                  <span>
-                    Member: {dummyMemberEmail} / Member@2026
-                  </span>
-                )}
-              </div>
-            </details>
-          )}
         </div>
       </div>
     </section>

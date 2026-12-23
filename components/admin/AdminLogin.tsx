@@ -7,15 +7,9 @@ import styles from './Admin.module.css';
 
 interface AdminLoginProps {
   isConfigured: boolean;
-  showDummyAdminHint?: boolean;
-  dummyAdminEmail?: string;
 }
 
-export default function AdminLogin({
-  isConfigured,
-  showDummyAdminHint = false,
-  dummyAdminEmail = 'revaiotclub@gmail.com',
-}: AdminLoginProps) {
+export default function AdminLogin({ isConfigured }: AdminLoginProps) {
   const [view, setView] = useState<'signin' | 'reset'>('signin');
   const [state, formAction, isPending] = useActionState(adminLogin, null);
   const [resetState, resetAction, isResetting] = useActionState(
@@ -52,7 +46,6 @@ export default function AdminLogin({
                 name="email"
                 type="email"
                 required
-                defaultValue={showDummyAdminHint ? dummyAdminEmail : ''}
                 placeholder="revaiotclub@gmail.com"
                 className={styles.input}
               />
@@ -118,7 +111,6 @@ export default function AdminLogin({
                 name="email"
                 type="email"
                 required
-                defaultValue={dummyAdminEmail}
                 placeholder="revaiotclub@gmail.com"
                 className={styles.input}
                 disabled={isResetting}
@@ -153,16 +145,6 @@ export default function AdminLogin({
               &larr; Back to Admin Sign In
             </button>
           </form>
-        )}
-
-        {showDummyAdminHint && (
-          <div className={styles.banner} style={{ marginTop: '16px', marginBottom: 0 }}>
-            <strong>Local Dev Dummy Admin:</strong>
-            <br />
-            Email: <code>{dummyAdminEmail}</code>
-            <br />
-            Password: <code>IgniteX@2026</code>
-          </div>
         )}
       </div>
     </div>

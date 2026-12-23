@@ -2,11 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import {
-  clearDemoAdminCookie,
-  createDemoAdminCookie,
   getAdminEmail,
   isSupabaseAdminSession,
-  verifyDevDummyAdmin,
 } from '@/lib/admin-auth';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { ActionResponse, EventMode, EventStatus } from '@/lib/types';
@@ -171,7 +168,6 @@ export async function adminLogin(
     });
 
     if (!error && data.user?.email?.toLowerCase() === getAdminEmail()) {
-      await clearDemoAdminCookie();
       revalidatePath('/admin');
       return { success: true, message: 'Signed in to IgniteX Admin Console.' };
     }
@@ -185,12 +181,6 @@ export async function adminLogin(
     }
   }
 
-  if (verifyDevDummyAdmin(email, password)) {
-    await createDemoAdminCookie();
-    revalidatePath('/admin');
-    return { success: true, message: 'Signed in with local dev Admin preview.' };
-  }
-
   return {
     success: false,
     message: 'Incorrect admin email or password.',
@@ -199,7 +189,6 @@ export async function adminLogin(
 }
 
 export async function adminLogout(): Promise<void> {
-  await clearDemoAdminCookie();
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     await supabase.auth.signOut();

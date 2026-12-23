@@ -2,11 +2,6 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import AccountEditor from '@/components/account/AccountEditor';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
-import {
-  DEV_DUMMY_MEMBER_EMAIL,
-  getDemoMemberProfile,
-  isDemoMemberAuthenticated,
-} from '@/lib/member-demo';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
 import { TeamMember } from '@/lib/types';
 
@@ -23,16 +18,6 @@ export const metadata: Metadata = {
 export default async function AccountPage() {
   if (await isAdminAuthenticated()) {
     redirect('/admin');
-  }
-
-  // Local dev dummy member session
-  if (await isDemoMemberAuthenticated()) {
-    return (
-      <AccountEditor
-        userEmail={DEV_DUMMY_MEMBER_EMAIL}
-        member={getDemoMemberProfile()}
-      />
-    );
   }
 
   if (!isSupabaseConfigured()) {

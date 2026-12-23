@@ -9,10 +9,6 @@ import Navbar, { NavUser } from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import IntroOverlay from '@/components/IntroOverlay';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
-import {
-  getDemoMemberProfile,
-  isDemoMemberAuthenticated,
-} from '@/lib/member-demo';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/server';
 
 const spaceGrotesk = Space_Grotesk({
@@ -36,29 +32,40 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '') ||
+  'https://ignitex-iot.vercel.app';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'IgniteX IoT Club — School of CSA, REVA University',
   description:
     'IgniteX IoT is a student-driven technology club under the School of Computer Science and Applications (CSA), REVA University, dedicated to coding, AI, IoT, problem-solving, and creative innovation.',
   keywords: [
+    'IgniteX IoT Club',
+    'REVA University',
+    'School of CSA',
     'IoT Club',
-    'IgniteX',
-    'Robotics',
-    'Hardware Hackathon',
-    'Edge AI',
-    'Microcontrollers',
-    'ESP32',
-    'Embedded Systems',
+    'Coding',
+    'Artificial Intelligence',
+    'Hackathon',
+    'Workshops',
   ],
   authors: [{ name: 'IgniteX IoT Club' }],
   openGraph: {
-    title: 'IgniteX IoT Club — Spark Ideas. Connect Possibilities.',
+    title: 'IgniteX IoT Club — School of CSA, REVA University',
     description:
-      'Official website of IgniteX IoT Club. Discover our hardware workshops, research initiatives, upcoming hackathons, and student leadership.',
-    url: 'https://ignitexiot.edu',
+      'Student-driven technology club under the School of CSA, REVA University. Explore our workshops, hackathons, projects, and student leadership.',
+    url: SITE_URL,
     siteName: 'IgniteX IoT Club',
     locale: 'en_US',
     type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'IgniteX IoT Club — School of CSA, REVA University',
+    description:
+      'Student-driven technology club under the School of CSA, REVA University. Explore workshops, hackathons, and hands-on builds.',
   },
 };
 
@@ -70,16 +77,6 @@ async function getNavUser(): Promise<NavUser | null> {
         name: 'Admin',
         photoUrl: '/logo.png',
         isAdmin: true,
-      };
-    }
-
-    if (await isDemoMemberAuthenticated()) {
-      const demo = getDemoMemberProfile();
-      return {
-        href: '/account',
-        name: demo.name,
-        photoUrl: demo.photo_url || null,
-        isAdmin: false,
       };
     }
 
@@ -119,6 +116,21 @@ export default async function RootLayout({
 }>) {
   const navUser = await getNavUser();
 
+  const organizationJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'IgniteX IoT Club',
+    alternateName: 'IgniteX IoT — School of CSA, REVA University',
+    url: SITE_URL,
+    logo: `${SITE_URL}/logo.png`,
+    email: 'revaiotclub@gmail.com',
+    sameAs: ['https://www.instagram.com/ignitex.iot'],
+    parentOrganization: {
+      '@type': 'CollegeOrUniversity',
+      name: 'REVA University',
+    },
+  };
+
   return (
     <html
       lang="en"
@@ -127,6 +139,12 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body suppressHydrationWarning>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationJsonLd),
+          }}
+        />
         <IntroOverlay />
         <Navbar navUser={navUser} />
         <main className="main-wrapper">{children}</main>
