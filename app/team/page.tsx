@@ -4,9 +4,9 @@ import TeamSection from '@/components/TeamSection';
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'Team — IgniteX IoT Club',
+  title: 'Team',
   description:
-    'Meet the faculty coordinators, student leads, and team coordinators of IgniteX IoT Club.',
+    'Meet the faculty coordinators, student leads, and team coordinators of IgniteX IoT Club under the School of CSA, REVA University.',
 };
 
 export default function TeamPage() {

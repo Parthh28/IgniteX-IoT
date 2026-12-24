@@ -4,9 +4,9 @@ import EventsSection from '@/components/EventsSection';
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'Events — IgniteX IoT Club',
+  title: 'Events & Workshops',
   description:
-    'Explore upcoming hackathons, hands-on hardware workshops, and past technical seminars at IgniteX IoT Club.',
+    'Explore upcoming workshops, hackathons, competitions, and past technical sessions hosted by IgniteX IoT Club, School of CSA, REVA University.',
 };
 
 export default function EventsPage() {

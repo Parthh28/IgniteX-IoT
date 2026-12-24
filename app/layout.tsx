@@ -38,24 +38,30 @@ const SITE_URL =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: 'IgniteX IoT Club — School of CSA, REVA University',
+  title: {
+    default: 'IgniteX IoT Club — School of CSA, REVA University',
+    template: '%s | IgniteX IoT Club',
+  },
   description:
-    'IgniteX IoT is a student-driven technology club under the School of Computer Science and Applications (CSA), REVA University, dedicated to coding, AI, IoT, problem-solving, and creative innovation.',
+    'IgniteX IoT Club is the official student tech club of the School of CSA, REVA University — hosting hands-on workshops, hackathons, AI, coding & IoT projects.',
   keywords: [
+    'IgniteX IoT',
     'IgniteX IoT Club',
     'REVA University',
-    'School of CSA',
-    'IoT Club',
-    'Coding',
-    'Artificial Intelligence',
-    'Hackathon',
-    'Workshops',
+    'School of CSA REVA University',
+    'REVA University IoT Club',
+    'Coding Workshops',
+    'AI & IoT Club',
+    'Student Hackathon',
   ],
   authors: [{ name: 'IgniteX IoT Club' }],
+  alternates: {
+    canonical: SITE_URL,
+  },
   openGraph: {
     title: 'IgniteX IoT Club — School of CSA, REVA University',
     description:
-      'Student-driven technology club under the School of CSA, REVA University. Explore our workshops, hackathons, projects, and student leadership.',
+      'Official student-driven technology club under the School of CSA, REVA University. Explore hands-on workshops, hackathons, projects, and student leadership.',
     url: SITE_URL,
     siteName: 'IgniteX IoT Club',
     locale: 'en_US',
@@ -65,7 +71,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'IgniteX IoT Club — School of CSA, REVA University',
     description:
-      'Student-driven technology club under the School of CSA, REVA University. Explore workshops, hackathons, and hands-on builds.',
+      'Official student tech club of the School of CSA, REVA University — hands-on workshops, hackathons, AI, coding & IoT projects.',
   },
 };
 
@@ -118,17 +124,50 @@ export default async function RootLayout({
 
   const organizationJsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'Organization',
-    name: 'IgniteX IoT Club',
-    alternateName: 'IgniteX IoT — School of CSA, REVA University',
-    url: SITE_URL,
-    logo: `${SITE_URL}/logo.png`,
-    email: 'revaiotclub@gmail.com',
-    sameAs: ['https://www.instagram.com/ignitex.iot'],
-    parentOrganization: {
-      '@type': 'CollegeOrUniversity',
-      name: 'REVA University',
-    },
+    '@graph': [
+      {
+        '@type': 'Organization',
+        name: 'IgniteX IoT Club',
+        alternateName: [
+          'IgniteX IoT',
+          'IgniteX IoT — School of CSA, REVA University',
+        ],
+        description:
+          'IgniteX IoT Club is a student-driven technology club under the School of Computer Science and Applications (CSA), REVA University, dedicated to hands-on workshops, hackathons, coding, AI, IoT, and real-world student projects.',
+        url: SITE_URL,
+        logo: `${SITE_URL}/logo.png`,
+        email: 'revaiotclub@gmail.com',
+        foundingDate: '2025',
+        sameAs: ['https://www.instagram.com/ignitex.iot'],
+        department: {
+          '@type': 'Organization',
+          name: 'School of Computer Science and Applications (CSA)',
+        },
+        parentOrganization: {
+          '@type': 'CollegeOrUniversity',
+          name: 'REVA University',
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: 'Bengaluru',
+            addressRegion: 'Karnataka',
+            addressCountry: 'IN',
+          },
+        },
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Bengaluru',
+          addressRegion: 'Karnataka',
+          addressCountry: 'IN',
+        },
+      },
+      {
+        '@type': 'WebSite',
+        name: 'IgniteX IoT Club',
+        url: SITE_URL,
+        description:
+          'Official website of IgniteX IoT Club, School of CSA, REVA University.',
+      },
+    ],
   };
 
   return (
