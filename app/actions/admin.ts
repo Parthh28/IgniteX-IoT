@@ -26,6 +26,7 @@ import { ActionResponse, EventMode, EventStatus } from '@/lib/types';
 function revalidateAllSitePages() {
   revalidatePath('/');
   revalidatePath('/events');
+  revalidatePath('/gallery');
   revalidatePath('/team');
   revalidatePath('/admin');
 }

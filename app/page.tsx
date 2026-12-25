@@ -18,7 +18,7 @@ export default function HomePage() {
         <AnnouncementsSection />
       </Suspense>
       <Suspense fallback={<GallerySkeleton />}>
-        <GallerySection />
+        <GallerySection limit={3} />
       </Suspense>
       <ContactSection />
     </>

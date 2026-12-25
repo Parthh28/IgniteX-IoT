@@ -16,6 +16,15 @@ function isStudentLead(member: TeamMember): boolean {
   return r.includes('president') || r.includes('head');
 }
 
+function truncateBio(bio: string, maxChars = 135): string {
+  const cleaned = bio.trim();
+  if (cleaned.length <= maxChars) return cleaned;
+  const sliced = cleaned.slice(0, maxChars);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const cutoff = lastSpace > 100 ? lastSpace : maxChars;
+  return `${cleaned.slice(0, cutoff).trimEnd()}...`;
+}
+
 export default function TeamCard({ member, onSelectMember }: TeamCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const isFaculty = member.is_faculty;
@@ -76,7 +85,9 @@ export default function TeamCard({ member, onSelectMember }: TeamCardProps) {
         >
           {member.role}
         </span>
-        {member.bio && <p className={styles.memberBio}>{member.bio}</p>}
+        {member.bio && (
+          <p className={styles.memberBio}>{truncateBio(member.bio)}</p>
+        )}
         <span className={styles.viewProfileHint}>View profile &rarr;</span>
       </button>
 
